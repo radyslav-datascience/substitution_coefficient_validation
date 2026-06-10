@@ -10,7 +10,7 @@
   <a href="https://lomanov.dev"><img src="https://img.shields.io/badge/🌐%20lomanov.dev-visit-0a9396?style=flat" alt="lomanov.dev"></a>
   <img src="https://img.shields.io/badge/python-3.13-blue?logo=python&logoColor=white" alt="Python 3.13">
   <img src="https://img.shields.io/badge/scipy-1.16-orange" alt="scipy">
-  <img src="https://img.shields.io/badge/studies-3%20%2B%20extension-blueviolet" alt="3+1 Studies">
+  <img src="https://img.shields.io/badge/studies-4%20independent-blueviolet" alt="4 Studies">
   <img src="https://img.shields.io/badge/drugs-386%20SKU-informational" alt="386 SKU">
   <img src="https://img.shields.io/badge/license-All%20Rights%20Reserved-red" alt="License">
 </p>
