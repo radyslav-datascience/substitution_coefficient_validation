@@ -1,0 +1,5 @@
+VARIANT,LABEL,METHOD,THRESHOLDS,N_both_computed,N_sp3_computed,N_sp1_computed,COEF_1_pearson_r,COEF_1_pvalue,COEF_1_MAE,COEF_1_median_diff,K_EFF_match,K_EFF_diff,K_EFF_match_pct,CT_match,CT_diff,CT_match_pct,merged_sp3,merged_sp1,STABLE
+variant_A_single,A: Один коефіцієнт (медіана),SINGLE,None,61,69,61,0.941,0.0,0.0352,0.0294,61,0,100.0,61,0,100.0,0,0,False
+variant_B_two_group,"B: 2 сегменти, межа 0.50",THRESHOLD_2,"(0.5,)",61,69,61,0.8036,0.0,0.0698,0.034,55,6,90.2,55,6,90.2,17,23,False
+variant_C_balanced,"C: 3 сегменти, збалансовані (0.37 / 0.68)",THRESHOLD_3,"(0.37, 0.68)",61,69,61,0.7203,0.0,0.117,0.07,32,29,52.5,42,19,68.9,43,53,False
+variant_D_current,D: Поточний метод Study 03 (0.10 / 0.40),THRESHOLD_3,"(0.1, 0.4)",61,69,61,0.7525,0.0,0.1221,0.0567,44,17,72.1,46,15,75.4,57,54,False

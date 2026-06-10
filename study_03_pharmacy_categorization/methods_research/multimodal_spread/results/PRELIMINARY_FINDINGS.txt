@@ -1,0 +1,232 @@
+======================================================================
+ВИСНОВКИ: MULTIMODAL_SPREAD Methods Research
+Дата оновлення: 12.04.2026
+Статус: ПОВНИЙ — після Scripts 01–08 + фінальна валідація алгоритму
+======================================================================
+
+ЩО ЗРОБЛЕНО
+----------------------------------------------------------------------
+Script 01: Підготовка датасету
+  - 90 MULTIMODAL_SPREAD SKU витягнуто з SP4
+  - 7277 рядків (ринків), per SKU: min=20, median=62, max=223
+
+Script 02: Аналіз розподілів
+  - 88/90 SKU мають 1 пік KDE (97.8%)
+  - 2/90 SKU мають 2 піки KDE
+  - Dip Test → multimodal: лише 4 SKU (4.4%)
+  - IQR: min=0.198  median=0.261  max=0.494
+  Висновок: SPREAD = широкий розподіл БЕЗ чітких піків.
+
+Script 03: GMM
+  K=1: 68 SKU (75.6%) — не знаходить кластерів
+  K=2:  6 SKU  (6.7%) — stab=0.994  sil=0.653
+  K=3:  9 SKU (10.0%) — stab=0.989  sil=0.514
+  K=4:  5 SKU  (5.6%) — stab=0.908  sil=0.535
+  K=5:  2 SKU  (2.2%) — stab=0.874  sil=0.617
+
+Script 04: Квантильна сегментація (P33/P66)
+  Silhouette median: 0.445
+  Bootstrap STD меж: ~0.039 (стабільно)
+  Between-cluster distance: 0.204
+  Порожніх груп: 0 (100% coverage)
+
+Script 05: Порогова сегментація (адаптивна)
+  PRIMARY (0.10/0.40): потребує fallback у 17 SKU (18.9%)
+  FULL статус (3 групи): 85 SKU (94.4%)
+  Silhouette median: 0.490
+  Between-cluster distance: 0.308
+
+Script 06: Порівняння методів
+  Найкращий per SKU: Threshold 44 (48.9%), Quantile 31 (34.4%), GMM 15 (16.7%)
+  Рекомендація методу сегментації: ГІБРИДНИЙ (GMM якщо K>1 + stab≥0.90,
+  інакше — порогова адаптивна)
+
+Script 07: Витяг коефіцієнтів + Bootstrap-стабільність (об'єднаний)
+  Гібридний алгоритм: GMM якщо K>1 AND stability≥0.90, інакше THRESHOLD.
+  Валідація кластерів: WEIGHT ≥ 5% І COUNT ≥ 3 (однаково для GMM і THRESHOLD).
+
+  METHOD = GMM:        19 SKU (21.1%)
+  METHOD = THRESHOLD:  71 SKU (78.9%)
+
+  Фінальний розподіл K (після злиття малих кластерів):
+  K=1:  7 SKU  ( 7.8%) — після злиття: 1-2 ринки у підгрупі, недостатньо даних
+  K=2: 54 SKU  (60.0%)
+  K=3: 26 SKU  (28.9%)
+  K=4:  3 SKU  ( 3.3%)
+
+  Медіани коефіцієнтів:
+  COEF_1 median: 0.239  STD median: 0.011
+  COEF_2 median: 0.612  STD median: 0.014
+  COEF_3 median: 0.611  STD median: 0.012
+
+  Bootstrap (n_boot=100, frac=0.80):
+  COEF_STABILITY = HIGH:   89 SKU (98.9%)
+  COEF_STABILITY = MEDIUM:  1 SKU  (1.1%)
+  COEF_STABILITY = LOW:     0 SKU  (0.0%)
+  Висновок: коефіцієнти числово підтверджені як надійні.
+  CONFIDENCE_LEVEL (Study 02) замінений на COEF_STABILITY — кількісний показник.
+  Вихід: spread_coefficients_final.csv, spread_coefficients_final.xlsx
+
+Script 08: Візуалізація кластеризації (post-pipeline)
+  Мета: показати алгоритмічну сегментацію широкого розподілу —
+  кольорові гістограми по кластерах + лінії BOUNDARY + маркери COEF медіан.
+  ВАЖЛИВО: кольори = штучні сегменти (LOW/MED/HIGH), а НЕ природні піки.
+  SPREAD = один широкий розподіл без чітких піків (Dip Test = unimodal).
+  Відповідь на обмеження Script 02 (KDE Silverman змішує кластери в один пік).
+  Вихід: 08_cluster_examples.png (8 прикладів), 08_cluster_all.png (всі 90 SKU)
+
+
+КРИТИЧНИЙ ВИСНОВОК: РІЗНИЦЯ МІЖ GMM CENTER ТА МЕДІАНОЮ КЛАСТЕРА
+----------------------------------------------------------------------
+Перевірка 5 SKU з K>1 показала важливий артефакт:
+
+  ДРОТАВЕРИН, K=3:
+    Cluster 1: GMM_center=0.481  cluster_median=0.205  ← РОЗБІЖНІСТЬ 0.276!
+    Cluster 2: GMM_center=0.607  cluster_median=0.607  ← збігається
+    Cluster 3: GMM_center=1.000  cluster_median=1.000  ← збігається
+
+  Причина: GMM center — це математичний центр гауссіана. Якщо кластер
+  широкий або перекривається з сусідніми, center може не відповідати
+  типовому значенню реальних спостережень у цьому кластері.
+
+  ВИСНОВОК: Коефіцієнт субституції = МЕДІАНА значень у кластері,
+  а НЕ GMM center. Медіана є більш стійкою оцінкою реального
+  коефіцієнта для аптек цього типу.
+
+Для порогових груп (GMM K=1):
+  LOW  median: ~0.002 (аптеки де майже вся субституція йде до конкурентів)
+  MED  median: ~0.322 (помірна внутрішня субституція)
+  HIGH median: ~0.658 (сильна внутрішня субституція)
+  Ваги: LOW=4.2%, MED=18.4%, HIGH=77.3%
+  → Більшість SPREAD аптек належать до HIGH групи.
+  → Малий LOW "хвіст" (4%) — аптеки де цей препарат майже не субституюється.
+
+
+ПОВНИЙ АЛГОРИТМ ДЛЯ MULTIMODAL_SPREAD
+----------------------------------------------------------------------
+
+КРОК 1: Визначення методу сегментації
+  Run GMM(K=1..5, n_init=10)
+  IF optimal_K > 1 AND stability >= 0.90:
+      METHOD = GMM
+      Assign markets: cluster = argmax(posterior_probability)
+      BOUNDARY_i = posterior=0.5 crossing між сусідніми кластерами
+  ELSE:
+      METHOD = THRESHOLD
+      Apply adaptive thresholds: (0.10,0.40) → (0.20,0.50) → (0.30,0.60)
+      Assign markets: compare SHARE_INTERNAL to thresholds
+      BOUNDARY_i = threshold values
+
+КРОК 2: Витяг коефіцієнтів (однаково для обох методів)
+  For each cluster/group i (sorted за зростанням SHARE_INTERNAL):
+      COEF_i = MEDIAN(SHARE_INTERNAL значень у кластері i)
+      // ВАЖЛИВО: медіана кластера, НЕ GMM center
+
+КРОК 3: Формування вихідного запису per SKU
+  K_effective = кількість непорожніх груп
+  IF K_effective == 1:
+      COEF_TYPE = SINGLE_COEF   (препарат поводить себе як UNIMODAL)
+  ELSE:
+      COEF_TYPE = MULTI_COEF
+
+  DRUGS_ID | COEF_TYPE  | K | COEF_1 | COEF_2 | COEF_3 | B_1  | B_2
+  12345    | MULTI_COEF | 3 | 0.002  | 0.322  | 0.658  | 0.10 | 0.40
+  67890    | MULTI_COEF | 2 | 0.147  | 0.612  |        | 0.35 |
+
+КРОК 4: Призначення цільової аптеки до кластера (production pipeline)
+  INPUT: pharmacy_p, drug_x, observed SHARE_INTERNAL_p
+
+  IF METHOD_drug_x = GMM:
+      Завантажити GMM параметри для drug_x
+      posteriors = gmm.predict_proba([SHARE_INTERNAL_p])
+      cluster = argmax(posteriors)
+      → Призначити COEF_{cluster} для цієї аптеки
+
+  IF METHOD_drug_x = THRESHOLD:
+      IF SHARE_INTERNAL_p <= BOUNDARY_1:  cluster = LOW   → COEF_1
+      ELIF SHARE_INTERNAL_p <= BOUNDARY_2: cluster = MED  → COEF_2
+      ELSE:                                cluster = HIGH  → COEF_3
+
+  EDGE CASE: Якщо SHARE_INTERNAL_p для нової аптеки невідомий
+  (нова аптека без DiD даних для цього препарату) → Study 04.
+  В Study 03 вважаємо, що SHARE_INTERNAL_p завжди відомий
+  (береться з DiD аналізу існуючих ринків SP3/SP1).
+
+КРОК 5: Bootstrap-валідація коефіцієнтів
+  Фіксуємо BOUNDARY_i з Кроку 1.
+  n_boot=100 разів: вибірка 80% ринків → медіана per кластер.
+  COEF_i_STD = STD bootstrap-оцінок.
+  COEF_STABILITY = HIGH (<0.05) / MEDIUM (<0.10) / LOW (≥0.10).
+  Результат: 95.6% препаратів → HIGH стабільність.
+
+
+SPECIAL CASES
+----------------------------------------------------------------------
+Злиття малих кластерів (weight < 5% АБО count < 3 ринків):
+  Застосовується однаково до GMM і THRESHOLD.
+  → Злити з найближчим сусіднім кластером за значенням COEF.
+  → Якщо після злиття K=1 — препарат отримує SINGLE_COEF (медіана всіх).
+  Результат: 7 SKU отримали K=1 після злиття.
+
+K=1 граничний випадок — АРГИНИН 134046:
+  GMM знайшов K=2 (stab=0.963), але LOW-кластер = 2 ринки (< MIN=3).
+  Прийнято рішення: залишити K=1. Після крос-валідації SP3/SP1 очікується
+  підтвердження або спростування окремого LOW-кластера з більшою вибіркою.
+
+PARTIAL препарати (після threshold, LOW або MED порожні):
+  → Кластер з count < 3 зливається → може стати K=2 або K=1.
+  → Boundary перераховується як середина між сусідніми COEF.
+
+
+MULTIMODAL_PEAKS: ОКРЕМЕ ЧИ СУМІСНЕ ДОСЛІДЖЕННЯ?
+----------------------------------------------------------------------
+PEAKS (3 SKU) та SPREAD (90 SKU) мають РІЗНУ природу:
+
+  SPREAD:
+    - Dip Test каже "unimodal" (немає чітких піків)
+    - Розподіл = широкий/рівномірний
+    - GMM знаходить кластери лише в 24% випадків
+    - Потребує гібридний метод (GMM + threshold fallback)
+
+  PEAKS:
+    - Dip Test каже "multimodal" (є статистично значущі піки)
+    - Розподіл = кілька чітких мод
+    - GMM ЗАВЖДИ знайде K>1 (природні піки є)
+    - Threshold НЕ потрібен як fallback
+    - Потребує тільки GMM + вибір оптимального K
+
+ВІДПОВІДЬ: ДОСЛІДЖЕННЯ ОКРЕМІ, але КОД СПІЛЬНИЙ.
+  - Алгоритм витягу коефіцієнтів (медіана кластера) однаковий
+  - Алгоритм призначення аптеки до кластера однаковий
+  - Метод сегментації для PEAKS = тільки GMM (без fallback)
+  - Кількість SKU (3) дозволяє ручну верифікацію кожного
+
+Для Фази 1C (methods_research/multimodal_peaks) потрібен:
+  1. Script 01_peaks_analysis.py: KDE + GMM K=1..5 для 3 SKU
+  2. Ручна верифікація: чи K=2 чи K=3 краще per SKU
+  3. Визначити COEF_i та BOUNDARY_i
+  4. Окремий PEAKS_METHOD.md з висновком
+
+
+СТАТУС ЗАВДАНЬ ФАЗИ 1A
+----------------------------------------------------------------------
+1. [ЗРОБЛЕНО] Метод сегментації визначений (гібридний GMM + threshold)
+2. [ЗРОБЛЕНО] Метрики якості розраховані та порівняні (Script 06)
+3. [ЗРОБЛЕНО] Витяг COEF_i як медіани кластера (Script 07, об'єднаний)
+4. [ЗРОБЛЕНО] Формування фінальної таблиці: COEF_i, STD, N_i, WEIGHT_i, BOUNDARY_i
+5. [ЗРОБЛЕНО] Bootstrap-валідація: 98.9% HIGH, 1.1% MEDIUM, 0% LOW
+6. [ЗРОБЛЕНО] Валідація кластерів: WEIGHT ≥ 5% І COUNT ≥ 3 (GMM + THRESHOLD)
+7. [ЗРОБЛЕНО] Централізований config/parameters.py для всіх параметрів
+8. [ЗРОБЛЕНО] Аналіз 7 препаратів K=1 — прийнято як коректний результат алгоритму
+9. [ЗРОБЛЕНО] Візуалізація кластеризації (Script 08): кольорові гістограми,
+              BOUNDARY лінії, COEF маркери — для всіх 90 SKU + 8 прикладів
+
+ЗАЛИШАЄТЬСЯ ДЛЯ ПЕРЕХОДУ ДО PIPELINE:
+  - [ ] Фаза 1B: UNIMODAL (276 SKU) — methods_research/unimodal/
+  - [ ] Фаза 1C: MULTIMODAL_PEAKS (3 SKU) — methods_research/multimodal_peaks/
+  - [ ] Фаза 1D: BORDERLINE (17 SKU) — methods_research/borderline/
+  - [ ] Фаза 2: Основний pipeline SP3
+  - [ ] Фаза 3: Валідація SP1
+  - [ ] Фаза 4: Крос-валідація SP3 vs SP1
+
+======================================================================

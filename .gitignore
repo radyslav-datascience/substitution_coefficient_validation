@@ -1,0 +1,74 @@
+# =============================================================================
+# .gitignore — substitution_coefficient_validation
+# =============================================================================
+
+# ----- RAW INPUT DATA -----
+study_02_sample_size_sufficiency/data/sp4_coefficients.csv
+study_02_sample_size_sufficiency/data/sequential/
+study_02_sample_size_sufficiency/data/classification/
+
+# ----- SENSITIVE: drug-level result tables (DRUGS_NAME + quantitative metrics) -----
+# Study 01 per-drug comparison tables
+study_01_cross_study_validation/results/tables/cross_study_comparison_*.csv
+
+# Study 03 methods research data
+study_03_pharmacy_categorization/methods_research/unimodal/data/
+study_03_pharmacy_categorization/methods_research/multimodal_peaks/data/
+study_03_pharmacy_categorization/methods_research/multimodal_spread/data/
+study_03_pharmacy_categorization/methods_research/borderline/data/
+
+# Study 03 pipeline output data
+study_03_pharmacy_categorization/pipeline/data/output/
+
+# Study 03 pipeline drug-level Excel reports
+study_03_pharmacy_categorization/pipeline/results/reports/*/drug_coefficients_final.xlsx
+
+# Study 03 cross-validation per-drug table
+study_03_pharmacy_categorization/results/cross_validation/sp3_vs_sp1_comparison.csv
+
+# Study 03b per-drug comparison and output data
+study_03_b/results/comparison/per_drug_comparison.csv
+study_03_b/data/output/
+
+# ----- INTERNAL DOCUMENTATION -----
+**/docs/_CLAUDE_RULES.md
+**/docs/_temp_*.md
+**/_temp_*.md
+
+# ----- PYTHON -----
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+.venv/
+venv/
+env/
+ENV/
+*.egg-info/
+dist/
+build/
+
+# ----- IDE / EDITOR -----
+.vscode/
+.idea/
+.ipynb_checkpoints/
+
+# ----- macOS -----
+.DS_Store
+.AppleDouble
+._*
+.Spotlight-V100
+.Trashes
+
+# ----- DATA ARCHIVES -----
+*.rar
+*.zip
+*.tar.gz
+*.7z
+
+# ----- TEMPORARY -----
+*.tmp
+*.bak
+*.swp
+*~
+*.log
